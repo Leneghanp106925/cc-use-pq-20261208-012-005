@@ -7,6 +7,8 @@ import {pendingSources,revisionDiff} from './explain.js';
 import {publishedSeries} from './series.js';
 import {closeout} from './closeout.js';
 import {sourcesForBatch} from './lineage.js';
+import {artifact,auditExternal,compareExternal,externalHistory,externalSeries,findExternal,
+  releaseExternal as planExternalRelease} from './external.js';
 
 function target({kind,id,day}) {
   requireThat(['store','region'].includes(kind),'INPUT','日报范围须为门店或片区');
@@ -96,6 +98,29 @@ export function daybook(directory,definition,configuration) {
     },
     async read(id) {
       return find(await workspace.state(),id);
+    },
+    releaseExternal(input,policy) {
+      const scope = target(input);
+      return workspace.transact(saved => planExternalRelease(definition,saved,scope,policy));
+    },
+    async readExternal(id) {
+      return artifact(findExternal(await workspace.state(),id));
+    },
+    async auditExternal(id) {
+      return auditExternal(await workspace.state(),id);
+    },
+    async compareExternal(older,newer) {
+      return compareExternal(await workspace.state(),older,newer);
+    },
+    async externalHistory(input,audience) {
+      return externalHistory(await workspace.state(),target(input),audience);
+    },
+    async externalSeries(input,last,audience) {
+      const scope = target(input);
+      const exists = scope.kind==='store' ? definition.stores.has(scope.id) :
+        [...definition.stores.values()].some(row => row.region===scope.id);
+      requireThat(exists,'UNKNOWN_SCOPE','经营范围未登记');
+      return externalSeries(await workspace.state(),scope,last,audience);
     },
     async compare(older,newer) {
       const saved = await workspace.state();

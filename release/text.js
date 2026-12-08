@@ -27,3 +27,29 @@ export function plainReport(edition) {
   for (const item of report.alerts ?? []) lines.push('提示 '+item.explanation);
   return lines.join('\n')+'\n';
 }
+
+export function plainExternal(artifact) {
+  const {scope,view} = artifact;
+  const lines = [
+    scope.day+' · '+scope.id+' · 对外日报第 '+artifact.number+' 版（受众 '+artifact.audience+'）',
+    '基于内部第 '+artifact.basedOn.number+' 版 · 当前版 '+artifact.id,
+    '上次版 '+(artifact.previous ?? '首次发布'),
+    '',
+    '途经 '+view.totals.footfall.passers+'；入店 '+view.totals.footfall.entries+
+      '；入店率 '+percent(view.totals.footfall.entryRate),
+    '销售 '+money(view.totals.trade.gross)+'；退款 '+money(view.totals.trade.refunds)+
+      '；实收净额 '+money(view.totals.trade.net),
+    '订单笔数 '+view.totals.trade.receipts+'；每百次入店的订单数 '+percent(view.totals.ratios.ticketsPerVisit),
+  ];
+  for (const item of view.campaigns) {
+    lines.push(item.state==='protected' ?
+      item.campaign+' · 保护隐去（触达有效人数未达 '+artifact.policy.minContributors+' 人的分组不列出）' :
+      item.campaign+' · 送达 '+item.delivered+'，核销 '+item.redeemed+'；对应销售 '+money(item.sales)+
+        '（纳入 '+(item.scope.included.join('、') || '无')+'）');
+  }
+  if (view.comparison.status==='withheld') {
+    lines.push('跨期对照暂不可用：'+(view.comparison.reason==='NO_PRIOR' ? '缺少前一日对外版' : '前后口径不一致'));
+  }
+  lines.push(artifact.protection.statement);
+  return lines.join('\n')+'\n';
+}

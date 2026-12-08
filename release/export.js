@@ -11,7 +11,7 @@ function cell(value) {
   return '"'+guarded.replaceAll('"','""')+'"';
 }
 
-function csv(head,rows) {
+export function csv(head,rows) {
   return '\ufeff'+[head,...rows].map(row => row.map(cell).join(',')).join('\r\n')+'\r\n';
 }
 
